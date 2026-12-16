@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YOBÜ M.M.F. Pilot Akıllı Otopark ve Dinamik Yönlendirme Sistemi</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Sağ Alt Köşe Canlı Bildirim Alanı -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Yazdırma / PDF Kaydetme İçin Özel Pafta Alanı (Yalnızca @media print'te Görünür) -->
+  <div id="print-pafta-sheet" class="print-pafta-sheet" aria-hidden="true"></div>
+
+  <!-- TEK SATIR, İNCE VE MODERN KURUMSAL ÜST BAR (STICKY ÇAKIŞMASI YOK) -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand" title="Yozgat Bozok Üniversitesi – Erdoğan Akdağ Kampüsü | Mühendislik-Mimarlık Fakültesi (M.M.F.) Pilot Akıllı Otopark ve Dinamik Yönlendirme Sistemi">
+        <div class="brand-logo-ring">
+          <img
+            src="bozok-logo.png"
+            alt="Yozgat Bozok Üniversitesi Logosu"
+            class="brand-logo-img"
+            id="header-bozok-logo"
+          />
+          <svg viewBox="0 0 44 44" width="44" height="44" class="brand-logo-fallback" id="header-bozok-fallback" hidden aria-hidden="true">
+            <circle cx="22" cy="22" r="20" fill="#FFFFFF" stroke="#1E1B18" stroke-width="1.6" />
+            <circle cx="22" cy="22" r="14" fill="#DC2626" stroke="#1E1B18" stroke-width="1.2" />
+            <text x="22" y="25.5" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="900" font-family="sans-serif">YOBÜ</text>
+          </svg>
+        </div>
+        <div class="brand-text-group">
+          <span class="brand-eyebrow">Yozgat Bozok Üniversitesi</span>
+          <h1 class="brand-title">M.M.F. Akıllı Otopark</h1>
+        </div>
+      </div>
+
+      <!-- Ortada 5 Temiz Sekme -->
+      <nav class="tab-nav" role="tablist" aria-label="Ana Sekmeler">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="tab-map" data-tab="map" id="tab-btn-map">Harita</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-admin" data-tab="admin" id="tab-btn-admin">Yönetici</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-simulator" data-tab="simulator" id="tab-btn-simulator">Simülatör</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-paftalar" data-tab="paftalar" id="tab-btn-paftalar">Paftalar</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-about" data-tab="about" id="tab-btn-about">Mimari</button>
+      </nav>
+
+      <!-- Sağda Sadece 3 Kompakt Araç: Canlı Trafik, Jüri Demoları ▾, QR -->
+      <div class="header-tools">
+        <button type="button" class="tool-btn tool-btn--traffic" id="btn-toggle-traffic" aria-pressed="false" title="Gerçekçi kampüs araç akışını ve sensör olaylarını başlatır/durdurur">
+          <span class="traffic-switch-dot" id="traffic-dot"></span>
+          <span id="traffic-btn-label">Canlı Trafik</span>
+        </button>
+
+        <div class="dropdown-wrap" id="demo-dropdown-wrap">
+          <button type="button" class="tool-btn tool-btn--demo" id="btn-demo-menu" aria-haspopup="true" aria-expanded="false">
+            <span>Jüri Demoları</span>
+            <span class="caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div class="dropdown-menu" id="demo-dropdown" role="menu" hidden>
+            <div class="dropdown-section-label">Tek Tıkla Canlı Sunum Senaryoları</div>
+            <button type="button" class="dropdown-item" role="menuitem" data-demo="recommend-reserve" id="demo-btn-recommend">
+              <span class="demo-dot demo-dot--blue"></span>
+              <span>
+                <strong>1. Akıllı Öneri &amp; Rezervasyon</strong>
+                <small>Puanlama, bariyer, sürüş/yaya rotası ve 15:00 sayaç</small>
+              </span>
+            </button>
+            <button type="button" class="dropdown-item" role="menuitem" data-demo="violation" id="demo-btn-violation">
+              <span class="demo-dot demo-dot--red"></span>
+              <span>
+                <strong>2. Yetkisiz Park İhlali Demosu</strong>
+                <small>Onaysız 6.2 cm DOLU → otomatik yeni cebe aktarım</small>
+              </span>
+            </button>
+            <button type="button" class="dropdown-item" role="menuitem" data-demo="noise-filter" id="demo-btn-noise">
+              <span class="demo-dot demo-dot--purple"></span>
+              <span>
+                <strong>3. Yankı Hatası (-1.0 cm) Filtre Testi</strong>
+                <small>Geçersiz ölçüm reddedilir, paket gönderilmez</small>
+              </span>
+            </button>
+            <button type="button" class="dropdown-item" role="menuitem" data-demo="timeout-5s" id="demo-btn-timeout">
+              <span class="demo-dot demo-dot--amber"></span>
+              <span>
+                <strong>4. 15 Dk Zaman Aşımı (5 sn Hızlı Test)</strong>
+                <small>Süre dolduğunda cep otomatik BOŞ’a döner</small>
+              </span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item dropdown-item--muted" role="menuitem" id="btn-reset-system">
+              <span class="demo-dot demo-dot--slate"></span>
+              <span>
+                <strong>Başlangıç Durumuna Sıfırla</strong>
+                <small>32 Cep • 21 Dolu • 11 Boş • %65.6</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="tool-btn tool-btn--qr" id="btn-open-qr" title="Mobil erişim için QR kod oluştur">
+          <svg viewBox="0 0 18 18" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path d="M2 2h5v5H2V2Zm1.5 1.5v2h2v-2h-2ZM11 2h5v5h-5V2Zm1.5 1.5v2h2v-2h-2ZM2 11h5v5H2v-5Zm1.5 1.5v2h2v-2h-2ZM11 11h2v2h-2v-2Zm3 0h2v2h-2v-2Zm-3 3h2v2h-2v-2Zm3 0h2v2h-2v-2Z" />
+          </svg>
+          <span>QR</span>
+        </button>
+
+        <button type="button" class="tool-btn tool-btn--guide" id="btn-open-guide" title="Şimşek ile 1 dakikalık rehber turunu tekrar aç">
+          <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="9" cy="9" r="7" />
+            <path d="M7.2 7.2a2 2 0 1 1 2.7 1.8c-.6.3-.9.7-.9 1.3v.4" stroke-linecap="round" />
+            <circle cx="9" cy="13.2" r="0.7" fill="currentColor" stroke="none" />
+          </svg>
+          <span>Rehber</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- =================================================================== -->
+    <!-- SEKME 1: HARİTA (FERAH, TEK EKRANA SIĞAN DÜZEN)                     -->
+    <!-- =================================================================== -->
+    <section id="tab-map" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-map">
+      <!-- Ferah Tek Satır Özet ve Öneri Şeridi -->
+      <div class="map-summary-strip">
+        <div class="led-counters-strip" aria-label="Canlı Otopark Sayaçları">
+          <div class="led-pill led-pill--brand">M.M.F. OTOPARKI</div>
+          <div class="led-pill"><span>TOPLAM</span><strong id="sign-total">32</strong></div>
+          <div class="led-pill led-pill--free"><span>BOŞ</span><strong id="sign-free">11</strong></div>
+          <div class="led-pill led-pill--occupied"><span>DOLU</span><strong id="sign-occupied">21</strong></div>
+          <div class="led-pill led-pill--disabled is-blue-glow" id="sign-disabled-pill"><span>ENGELLİ BOŞ</span><strong id="sign-disabled-free">1</strong></div>
+          <div class="led-pill led-pill--reserved" id="sign-reserved-wrap" hidden><span>REZERVE</span><strong id="sign-reserved">0</strong></div>
+          <div class="led-dir-pill" title="Üst ve alt sıra boş cep sayıları">
+            <span>&larr; Üst: <strong id="sign-top-free">6</strong></span>
+            <span class="sep">|</span>
+            <span>Alt: <strong id="sign-bottom-free">5</strong> &rarr;</span>
+          </div>
+        </div>
+
+        <div class="recommend-inline">
+          <div class="segmented-control" role="radiogroup" aria-label="Araç Tipi">
+            <label class="segmented-option">
+              <input type="radio" name="recommend-type" value="STANDART" id="filter-standard" checked />
+              <span>Standart</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="recommend-type" value="ENGELLI" id="filter-disabled" />
+              <span>Engelli</span>
+            </label>
+          </div>
+          <button type="button" class="btn btn--primary btn--cta" id="btn-recommend">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none" />
+              <path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2" stroke-linecap="round" />
+            </svg>
+            <span>En Yakın Boş Cebi Öner</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ana Çalışma Alanı: 2D Kroki + Tekleştirilmiş Sağ Kontrol Kartı -->
+      <div class="map-workspace">
+        <div class="map-column">
+          <div class="site-plan-card">
+            <div class="map-card-toolbar">
+              <div class="map-card-heading">
+                <h2 class="card-title">2D Canlı Otopark Krokisi ve Dinamik Yönlendirme Haritası</h2>
+                <span class="subtle-badge">52.00 m × 16.00 m (~832 m²)</span>
+              </div>
+
+              <div class="layer-toggles" role="group" aria-label="Harita Katmanları">
+                <button type="button" class="layer-toggle-btn" data-layer="hardware" id="layer-btn-hardware" aria-pressed="false">Donanım Ağı</button>
+                <button type="button" class="layer-toggle-btn" data-layer="accessibility" id="layer-btn-accessibility" aria-pressed="false">Erişilebilirlik</button>
+                <button type="button" class="layer-toggle-btn" data-layer="distance" id="layer-btn-distance" aria-pressed="false">Mesafe</button>
+              </div>
+            </div>
+
+            <div class="site-plan-scroll">
+              <div class="site-plan" id="parking-site-plan">
+                <!-- Dinamik SVG Katmanları -->
+                <svg id="map-layers-svg" class="map-svg-overlay map-svg-overlay--layers" aria-hidden="true"></svg>
+                <svg id="map-route-svg" class="map-svg-overlay map-svg-overlay--route" aria-hidden="true"></svg>
+                <!-- Canlı Kullanıcı Aracı "Şimşek" Hareket ve Konuşma Balonu Katmanı -->
+                <div id="simsek-car-layer" class="simsek-car-layer" aria-hidden="true">
+                  <div id="simsek-car-actor" class="simsek-car-actor">
+                    <div id="simsek-car-rotator" class="simsek-car-rotator"></div>
+                    <span class="simsek-sen-tag">SEN</span>
+                  </div>
+                  <div id="simsek-map-bubble" class="simsek-map-bubble" hidden></div>
+                </div>
+
+                <!-- Fakülte Binası & Ana Giriş -->
+                <div class="faculty-building">
+                  <span class="faculty-building__label">MÜHENDİSLİK-MİMARLIK FAKÜLTESİ BİNASI</span>
+                  <div class="main-entrance" id="map-main-entrance">
+                    <span>ANA GİRİŞ</span>
+                    <span aria-hidden="true">&#9662;</span>
+                  </div>
+                </div>
+
+                <!-- Yaya Bağlantı Yolu -->
+                <div class="pedestrian-walkway" id="map-walkway">
+                  <span class="walkway-ramp-badge" id="walkway-ramp-badge">Engelsiz Rampa (%5)</span>
+                  <span class="walkway-label">YAYA BAĞLANTI YOLU</span>
+                </div>
+
+                <!-- ÜST SIRA: P-01 .. P-16 -->
+                <div class="parking-row-block">
+                  <div class="node-zones-row node-zones-row--top">
+                    <div class="node-zone-cluster" id="cluster-NODE-1">
+                      <div class="node-zone-header">
+                        <span class="node-tag">NODE-1 · P-01–P-08</span>
+                        <span class="node-zone-stats" id="map-node-1-count">3 Boş · 5 Dolu</span>
+                      </div>
+                      <div class="spots-grid spots-grid--top-left" id="map-node-1-spots"></div>
+                    </div>
+
+                    <div class="center-ped-aisle" id="center-ped-aisle" aria-hidden="true">
+                      <span class="aisle-stripes"></span>
+                    </div>
+
+                    <div class="node-zone-cluster" id="cluster-NODE-2">
+                      <div class="node-zone-header">
+                        <span class="node-tag">NODE-2 · P-09–P-16</span>
+                        <span class="node-zone-stats" id="map-node-2-count">3 Boş · 5 Dolu</span>
+                      </div>
+                      <div class="spots-grid spots-grid--top-right" id="map-node-2-spots"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- ORTA 6.00 m GENİŞ KOYU SİYAH ASFALT KORİDOR -->
+                <div class="circulation-corridor" id="map-corridor">
+                  <!-- Sol Giriş Bölgesi: Üst kenarda yazılar, altta/ortada saf asfalt (Şimşek çakışmasız bekler) -->
+                  <div class="corridor-portal corridor-portal--entry" id="map-entry-portal">
+                    <div class="portal-curb-strip">
+                      <span class="portal-badge portal-badge--entry">ARAÇ GİRİŞİ</span>
+                      <span class="mini-totem" title="Canlı Boş Cep Sayısı">BOŞ <strong id="mini-totem-free">11</strong></span>
+                      <span class="barrier-state-text" id="barrier-state-text">HAZIR</span>
+                    </div>
+                    <div class="entry-asphalt-bay" id="entry-asphalt-bay" aria-hidden="true"></div>
+                    <!-- Dikey Giriş Bariyeri (Şimşek'in hemen önünde, çakışmasız) -->
+                    <div class="entry-barrier" id="entry-barrier" aria-label="Giriş Bariyeri">
+                      <span class="barrier-post"><span class="barrier-led" id="barrier-led"></span></span>
+                      <span class="barrier-arm-wrap"><span class="barrier-arm-bar"></span></span>
+                    </div>
+                  </div>
+
+                  <div class="corridor-roadway">
+                    <div class="corridor-chevrons" aria-hidden="true">
+                      <span>&rsaquo;</span><span>&rsaquo;</span><span>&rsaquo;</span>
+                    </div>
+                    <div class="corridor-crosswalk" id="corridor-crosswalk" aria-hidden="true"></div>
+                    <span class="corridor-label">TEK YÖNLÜ SİRKÜLASYON AKIŞI · 6.00 m</span>
+                    <div class="corridor-chevrons" aria-hidden="true">
+                      <span>&rsaquo;</span><span>&rsaquo;</span><span>&rsaquo;</span>
+                    </div>
+                  </div>
+
+                  <div class="corridor-portal corridor-portal--exit">
+                    <span class="portal-badge portal-badge--exit">ARAÇ ÇIKIŞI &rarr;</span>
+                  </div>
+                </div>
+
+                <!-- ALT SIRA: P-17 .. P-32 -->
+                <div class="parking-row-block">
+                  <div class="node-zones-row node-zones-row--bottom">
+                    <div class="node-zone-cluster" id="cluster-NODE-3">
+                      <div class="spots-grid spots-grid--bottom" id="map-node-3-spots"></div>
+                      <div class="node-zone-header node-zone-header--bottom">
+                        <span class="node-tag">NODE-3 · P-17–P-24</span>
+                        <span class="node-zone-stats" id="map-node-3-count">3 Boş · 5 Dolu</span>
+                      </div>
+                    </div>
+
+                    <div class="center-ped-aisle" aria-hidden="true"></div>
+
+                    <div class="node-zone-cluster" id="cluster-NODE-4">
+                      <div class="spots-grid spots-grid--bottom" id="map-node-4-spots"></div>
+                      <div class="node-zone-header node-zone-header--bottom">
+                        <span class="node-tag">NODE-4 · P-25–P-32</span>
+                        <span class="node-zone-stats" id="map-node-4-count">2 Boş · 6 Dolu</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Kampüs İçi Ring Yolu -->
+                <div class="ring-road-line">Kampüs İçi Ring Yolu (Atatürk Yolu)</div>
+              </div>
+            </div>
+
+            <!-- Harita Altı Tek İnce Satır: Ölçek Çubuğu + Lejant + Kuzey Oku -->
+            <div class="map-footer-bar">
+              <div class="scale-bar" aria-label="Ölçek Çubuğu 0, 5, 10, 20 metre">
+                <span class="scale-bar__title">ÖLÇEK</span>
+                <div class="scale-bar__graphic">
+                  <div class="scale-bar__segments">
+                    <span class="seg-dark"></span><span class="seg-light"></span><span class="seg-dark"></span>
+                  </div>
+                  <div class="scale-bar__ticks"><span>0</span><span>5</span><span>10</span><span>20 m</span></div>
+                </div>
+              </div>
+
+              <div class="inline-legend" aria-label="Harita Lejantı">
+                <span><i class="lg-dot lg-dot--free"></i>Normal Boş</span>
+                <span><i class="lg-dot lg-dot--disabled"></i>Engelli Boş (P-01/02)</span>
+                <span><i class="lg-dot lg-dot--occupied"></i>Dolu</span>
+                <span><i class="lg-dot lg-dot--reserved"></i>Rezerve</span>
+                <span><i class="lg-line lg-line--drive"></i>Sürüş Rotası</span>
+                <span><i class="lg-line lg-line--walk"></i>Yaya Aksı</span>
+              </div>
+
+              <div class="north-arrow" title="Kuzey Yönü" aria-label="Kuzey Oku">
+                <svg viewBox="0 0 32 36" width="22" height="26" fill="none">
+                  <text x="16" y="9" text-anchor="middle" fill="#0F2A4A" font-size="9.5" font-weight="800">K</text>
+                  <polygon points="16,12 22,31 16,26" fill="#0F2A4A" />
+                  <polygon points="16,12 10,31 16,26" fill="#CBD5E1" stroke="#0F2A4A" stroke-width="1" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Şeffaf Algoritma Karar Puanlama Kartı (Öneri veya Rezervasyonda Açılır) -->
+          <div class="panel-card decision-card" id="algorithm-decision-card" hidden>
+            <!-- JS tarafından dinamik doldurulur -->
+          </div>
+        </div>
+
+        <!-- TEKLEŞTİRİLMİŞ SAĞ KONTROL KARTI -->
+        <aside class="control-rail-card" aria-label="Rezervasyon ve Park Cebi Kontrolü">
+          <div class="rail-section" id="active-reservation-panel">
+            <!-- JS tarafından doldurulur -->
+          </div>
+          <hr class="rail-divider" />
+          <div class="rail-section" id="spot-inspector-panel">
+            <!-- JS tarafından doldurulur -->
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEKME 2: YÖNETİCİ PANELİ (3 TEMİZ İÇ SEKME)                         -->
+    <!-- =================================================================== -->
+    <section id="tab-admin" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-admin" hidden>
+      <div class="subtab-bar" id="admin-subtabs" role="tablist" aria-label="Yönetici Paneli Alt Sekmeleri">
+        <button type="button" class="subtab-btn is-active" role="tab" aria-selected="true" data-admin-subtab="overview">Genel Bakış &amp; Sürdürülebilirlik</button>
+        <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-admin-subtab="sql">Canlı Veri Tabanı (SQL)</button>
+        <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-admin-subtab="logs">Canlı JSON &amp; HTTP Log Terminali</button>
+      </div>
+
+      <!-- ALT SEKME A: GENEL BAKIŞ & SÜRDÜRÜLEBİLİRLİK -->
+      <div class="admin-subpanel is-active" id="admin-sub-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-card--navy">
+            <span class="kpi-label">Toplam Kapasite</span>
+            <strong class="kpi-value" id="kpi-total">32</strong>
+            <span class="kpi-meta">30 Standart + 2 Engelli</span>
+          </div>
+          <div class="kpi-card kpi-card--red">
+            <span class="kpi-label">Dolu Park Cebi</span>
+            <strong class="kpi-value" id="kpi-occupied">21</strong>
+            <span class="kpi-meta" id="kpi-occupied-meta">Doluluk Oranı: %65.6</span>
+          </div>
+          <div class="kpi-card kpi-card--green">
+            <span class="kpi-label">Boş Park Cebi</span>
+            <strong class="kpi-value" id="kpi-free">11</strong>
+            <span class="kpi-meta" id="kpi-free-meta">Üst: 6 • Alt: 5</span>
+          </div>
+          <div class="kpi-card kpi-card--blue">
+            <span class="kpi-label">Engelli Boş</span>
+            <strong class="kpi-value" id="kpi-disabled-free">1</strong>
+            <span class="kpi-meta" id="kpi-disabled-meta">2 engelli cebinden 1’i boş</span>
+          </div>
+          <div class="kpi-card kpi-card--amber">
+            <span class="kpi-label">Aktif Rezervasyon</span>
+            <strong class="kpi-value" id="kpi-reserved">0</strong>
+            <span class="kpi-meta">15 dk tutma süresi</span>
+          </div>
+        </div>
+
+        <!-- Canlı Sürdürülebilirlik & Kentsel Kazanım Kartı -->
+        <div class="panel-card sustainability-card" id="sustainability-card">
+          <!-- JS tarafından doldurulur -->
+        </div>
+
+        <div class="admin-two-col">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Canlı Otopark Doluluk Oranı</h2>
+                <p class="card-subtitle">Tek doğru kaynak: 32 cep dizisinden dinamik hesaplanır</p>
+              </div>
+            </div>
+            <div class="gauge-layout">
+              <div class="donut-wrapper">
+                <svg viewBox="0 0 180 180" class="donut-svg">
+                  <circle class="donut-track" cx="90" cy="90" r="70" />
+                  <circle class="donut-ring donut-ring--reserved" id="donut-reserved-ring" cx="90" cy="90" r="70" />
+                  <circle class="donut-ring donut-ring--occupied" id="donut-occupied-ring" cx="90" cy="90" r="70" />
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-percent" id="donut-percent">%65.6</span>
+                  <span class="donut-caption">DOLULUK</span>
+                </div>
+              </div>
+              <div class="gauge-breakdown">
+                <div class="breakdown-row"><span><i class="dot dot--red"></i>Dolu Cepler</span><strong id="gauge-occupied-count">21 / 32</strong></div>
+                <div class="breakdown-row"><span><i class="dot dot--green"></i>Boş Cepler</span><strong id="gauge-free-count">11 / 32</strong></div>
+                <div class="breakdown-row"><span><i class="dot dot--amber"></i>Rezerve Cepler</span><strong id="gauge-reserved-count">0 / 32</strong></div>
+                <hr class="rail-divider" />
+                <div class="breakdown-row"><span>Üst Sıra (P-01–P-16)</span><strong id="gauge-top-summary">6 Boş · 10 Dolu</strong></div>
+                <div class="breakdown-row"><span>Alt Sıra (P-17–P-32)</span><strong id="gauge-bottom-summary">5 Boş · 11 Dolu</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Günlük Kampüs Doluluk Dağılımı (08:00 – 18:00)</h2>
+                <p class="card-subtitle">Pik saatler (09:00, 11:00, 13:00) ve canlı senkronlanan 14:00 sütunu</p>
+              </div>
+            </div>
+            <div id="hourly-chart-container" class="hourly-chart-container"></div>
+          </div>
+        </div>
+
+        <div class="admin-two-col">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">ESP32 Sensor Node Sağlığı (NODE-1 .. NODE-4)</h2>
+                <p class="card-subtitle">Her düğüm 8× HC-SR04 ve 8× çift LED yönetir • Kampüs Wi-Fi</p>
+              </div>
+            </div>
+            <div class="nodes-health-grid" id="admin-nodes-grid"></div>
+          </div>
+
+          <div class="panel-card" id="power-health-card">
+            <!-- JS tarafından doldurulur -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ALT SEKME B: CANLI VERİ TABANI (SQL) -->
+      <div class="admin-subpanel" id="admin-sub-sql" hidden>
+        <div class="panel-card">
+          <div class="sql-toolbar">
+            <div class="sql-table-tabs" role="tablist" aria-label="SQL Tabloları">
+              <button type="button" class="sql-tab-btn is-active" data-sql-table="park_cepleri"><code>park_cepleri</code> <span id="sql-count-spots">32</span></button>
+              <button type="button" class="sql-tab-btn" data-sql-table="otoparklar"><code>otoparklar</code> <span>1</span></button>
+              <button type="button" class="sql-tab-btn" data-sql-table="rezervasyonlar"><code>rezervasyonlar</code> <span id="sql-count-rzv">0</span></button>
+            </div>
+            <div class="sql-filters">
+              <input type="search" id="sql-search-input" class="sql-input" placeholder="Ara (P-08, NODE-1, DOLU, ENGELLI)..." />
+              <select id="sql-status-filter" class="sql-select" aria-label="Durum Filtresi">
+                <option value="ALL">Tüm Durumlar</option>
+                <option value="BOS">BOŞ</option>
+                <option value="DOLU">DOLU</option>
+                <option value="REZERVE">REZERVE</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sql-query-bar">
+            <code id="sql-query-preview">SELECT * FROM park_cepleri ORDER BY cep_id ASC;</code>
+            <span class="subtle-badge" id="sql-row-summary">32 satır</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table data-table--mono" id="sql-data-table">
+              <thead id="sql-table-head"></thead>
+              <tbody id="sql-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALT SEKME C: CANLI JSON & HTTP LOG TERMİNALİ -->
+      <div class="admin-subpanel" id="admin-sub-logs" hidden>
+        <div class="panel-card terminal-card">
+          <div class="terminal-header">
+            <div>
+              <h2 class="card-title card-title--light">Canlı JSON &amp; HTTP Log Terminali</h2>
+              <p class="card-subtitle card-subtitle--light">Gerçek zamanlı sensör telemetrisi, gürültü filtresi, histerezis ve ihlal olayları</p>
+            </div>
+            <div class="terminal-actions">
+              <span class="terminal-count" id="log-count">0 kayıt</span>
+              <button type="button" class="btn btn--ghost-light btn--sm" id="btn-copy-logs">Kopyala</button>
+              <button type="button" class="btn btn--ghost-light btn--sm" id="btn-download-logs">JSON İndir</button>
+              <button type="button" class="btn btn--ghost-light btn--sm" id="btn-clear-logs">Temizle</button>
+            </div>
+          </div>
+
+          <div class="terminal-filters" id="log-filters" role="group" aria-label="Log Filtreleri">
+            <button type="button" class="filter-chip is-active" data-log-filter="ALL">Tümü</button>
+            <button type="button" class="filter-chip" data-log-filter="POST">HTTP POST</button>
+            <button type="button" class="filter-chip" data-log-filter="REZERVASYON">Rezervasyon</button>
+            <button type="button" class="filter-chip" data-log-filter="IHLAL">İhlal</button>
+            <button type="button" class="filter-chip" data-log-filter="FILTER">Filtrelenen Hata</button>
+            <button type="button" class="filter-chip" data-log-filter="HYSTERESIS">Histerezis</button>
+          </div>
+
+          <div class="terminal-viewport" id="system-log-terminal" role="log" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEKME 3: SİMÜLATÖR (WOKWİ HC-SR04 & DOĞRULAMA TESTLERİ)             -->
+    <!-- =================================================================== -->
+    <section id="tab-simulator" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-simulator" hidden>
+      <!-- Canlı HC-SR04 SVG Kesiti + Ölçek Karşılaştırması -->
+      <div class="sim-visual-grid">
+        <div class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Canlı HC-SR04 Ultrasonik Algılama Kesiti</h2>
+              <p class="card-subtitle">Mesafe sürgüsüne göre ses dalgaları, araç konumu ve LED durumu anlık değişir</p>
+            </div>
+            <span class="subtle-badge" id="svg-live-readout">28.5 cm · BOŞ</span>
+          </div>
+          <div id="hcsr04-svg-stage" class="hcsr04-svg-stage"></div>
+        </div>
+
+        <div class="panel-card scale-compare-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Ölçek Karşılaştırması: Wokwi ↔ Gerçek Saha</h2>
+              <p class="card-subtitle">Maket eşikleri ile 2.20 m üst montaj bandının ilişkisi</p>
+            </div>
+          </div>
+
+          <div class="scale-mode-switch" role="group" aria-label="Ölçek Görünümü">
+            <button type="button" class="scale-mode-btn is-active" data-scale-mode="both" id="scale-btn-both">Karşılaştırmalı</button>
+            <button type="button" class="scale-mode-btn" data-scale-mode="wokwi" id="scale-btn-wokwi">Wokwi Maket</button>
+            <button type="button" class="scale-mode-btn" data-scale-mode="field" id="scale-btn-field">Gerçek Saha (2.20 m)</button>
+          </div>
+
+          <div class="scale-cards-stack">
+            <div class="scale-spec-box scale-spec-box--wokwi" data-scale-panel="wokwi">
+              <strong>Wokwi Prototip / Maket Bandı</strong>
+              <ul>
+                <li><strong>&lt;10.0 cm:</strong> DOLU (Kırmızı LED) | <strong>&gt;15.0 cm:</strong> BOŞ (Yeşil LED)</li>
+                <li><strong>10.0–15.0 cm:</strong> Histerezis | <strong>≤0 cm:</strong> Yankı Hatası (Filtrelenir)</li>
+              </ul>
+            </div>
+            <div class="scale-spec-box scale-spec-box--field" data-scale-panel="field">
+              <strong>Gerçek Saha Üst Montaj Bandı (2.20 m Direk)</strong>
+              <ul>
+                <li>2.20 m direk montajı → binek araç (~1.50 m) → sensöre mesafe <strong>~70 cm</strong></li>
+                <li>&lt;120 cm DOLU | 120–160 cm Histerezis | &gt;160 cm BOŞ</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="info-banner">
+            &lt;10 cm / &gt;15 cm değerleri Wokwi prototip/maket eşikleridir; gerçek sahada 2.20 m üst montaj bandına ölçeklenir.
+          </div>
+        </div>
+      </div>
+
+      <div class="simulator-grid">
+        <div class="simulator-left">
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">HC-SR04 Canlı Sensör Paketi Gönderici</h2>
+                <p class="card-subtitle">Hedef park cebini ve mesafeyi seçerek ESP32 HTTP POST paketi üretin</p>
+              </div>
+            </div>
+
+            <div class="sim-form">
+              <div class="form-row">
+                <label class="form-label" for="sim-spot-select">Hedef Park Cebi (P-01 .. P-32)</label>
+                <select id="sim-spot-select" class="form-select"></select>
+              </div>
+
+              <div class="form-row">
+                <div class="slider-header">
+                  <label class="form-label" for="sim-distance-range">HC-SR04 Mesafe Ölçümü (cm)</label>
+                  <div class="distance-input-group">
+                    <input type="number" id="sim-distance-input" class="form-number" min="-1" max="50" step="0.1" value="28.5" />
+                    <span class="unit-tag">cm</span>
+                  </div>
+                </div>
+                <input type="range" id="sim-distance-range" class="form-range" min="-1" max="50" step="0.1" value="28.5" />
+
+                <div class="threshold-bar">
+                  <div class="threshold-zone threshold-zone--noise">≤0</div>
+                  <div class="threshold-zone threshold-zone--occupied">0–10 cm (DOLU)</div>
+                  <div class="threshold-zone threshold-zone--hyst">10–15</div>
+                  <div class="threshold-zone threshold-zone--free">&gt;15 cm (BOŞ)</div>
+                  <span class="threshold-marker" id="sim-threshold-marker"></span>
+                </div>
+
+                <div class="preset-chips">
+                  <button type="button" class="preset-btn" data-preset="-1.0">-1.0 cm (Yankı Hatası)</button>
+                  <button type="button" class="preset-btn" data-preset="5.4">5.4 cm (Dolu)</button>
+                  <button type="button" class="preset-btn" data-preset="12.5">12.5 cm (Histerezis)</button>
+                  <button type="button" class="preset-btn" data-preset="28.5">28.5 cm (Boş)</button>
+                  <button type="button" class="preset-btn" data-preset="42.0">42.0 cm (Engelli Boş)</button>
+                </div>
+              </div>
+
+              <div class="sim-preview-grid">
+                <div class="sim-led-box">
+                  <span class="preview-label">LED Önizleme (220 Ω)</span>
+                  <div class="led-circuit-row">
+                    <div class="led-unit"><span class="led-bulb led-bulb--red" id="sim-led-red"></span><span class="led-caption">Kırmızı</span></div>
+                    <div class="led-unit"><span class="led-bulb led-bulb--green" id="sim-led-green"></span><span class="led-caption">Yeşil</span></div>
+                  </div>
+                  <div class="sim-decision-badge" id="sim-decision-badge">KARAR: BOS</div>
+                </div>
+
+                <div class="sim-json-box">
+                  <span class="preview-label">HTTP POST JSON Paketi</span>
+                  <pre class="json-code-box" id="sim-json-preview"></pre>
+                </div>
+              </div>
+
+              <div class="sim-submit-row">
+                <button type="button" class="btn btn--primary" id="btn-send-sensor">Sensör Paketini Gönder (HTTP POST)</button>
+                <span class="sim-last-feedback" id="sim-last-feedback"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Test Senaryoları (TS-01 .. TS-04) &amp; Doğrulama Matrisi</h2>
+                <p class="card-subtitle">Tek tıkla çalıştırın; sonuçlar canlı tabloya işlenir</p>
+              </div>
+              <button type="button" class="btn btn--outline btn--sm" id="btn-run-all-tests">Tümünü Çalıştır</button>
+            </div>
+
+            <div class="scenario-buttons-grid">
+              <button type="button" class="scenario-btn" data-scenario="TS-01"><strong>TS-01 · Boş Park</strong><span>P-04 · 28.5 cm → Yeşil LED, BOS</span></button>
+              <button type="button" class="scenario-btn" data-scenario="TS-02"><strong>TS-02 · Araç Park Etme</strong><span>P-04 · 5.4 cm → Kırmızı LED, DOLU</span></button>
+              <button type="button" class="scenario-btn" data-scenario="TS-03"><strong>TS-03 · Engelli Boş</strong><span>P-02 · 42.0 cm → Yeşil LED, BOS</span></button>
+              <button type="button" class="scenario-btn scenario-btn--filter" data-scenario="TS-04"><strong>TS-04 · Yankı Hatası</strong><span>P-04 · -1.0 cm → Filtrelendi, paket yok</span></button>
+            </div>
+
+            <div class="table-responsive" style="margin-top:12px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Senaryo</th>
+                    <th>Cep</th>
+                    <th>Ölçüm</th>
+                    <th>Beklenen</th>
+                    <th>Gerçekleşen</th>
+                    <th>Durum</th>
+                  </tr>
+                </thead>
+                <tbody id="test-matrix-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="simulator-right">
+          <div class="panel-card code-card">
+            <div class="code-card__header">
+              <div>
+                <h2 class="card-title card-title--light">ESP32 C++ Eşik &amp; Gürültü Filtresi</h2>
+                <p class="card-subtitle card-subtitle--light">Wokwi / Arduino IDE uyumlu referans yazılım</p>
+              </div>
+              <button type="button" class="btn btn--ghost-light btn--sm" id="btn-copy-cpp">Kopyala</button>
+            </div>
+            <pre class="cpp-code-view"><code id="esp32-cpp-code"></code></pre>
+            <div class="code-card__footer">
+              <span>5V / 2A Besleme</span>
+              <span>220 Ω LED Direnci</span>
+              <span>8× HC-SR04 / Node</span>
+              <span>Kampüs Wi-Fi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEKME 4: PAFTALAR (6 ADET VEKTÖREL MÜHENDİSLİK PAFTASI — 3×2)       -->
+    <!-- =================================================================== -->
+    <section id="tab-paftalar" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-paftalar" hidden>
+      <div class="panel-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Proje Mühendislik ve Şehircilik Paftaları (6 Vektörel Pafta)</h2>
+            <p class="card-subtitle">Dış görsel gerektirmeden saf vektörel SVG ile üretilir. Tam ekran incelemek ve PDF/yazdırmak için herhangi bir paftaya tıklayın.</p>
+          </div>
+          <span class="subtle-badge">3×2 Galeri · Lightbox + PDF Yazdırma</span>
+        </div>
+
+        <div class="paftalar-grid" id="paftalar-grid">
+          <!-- JS tarafından 6 vektörel pafta kartı oluşturulur -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEKME 5: MİMARİ & PROJE HAKKINDA                                    -->
+    <!-- =================================================================== -->
+    <section id="tab-about" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
+      <div class="about-hero">
+        <div>
+          <span class="about-badge">Yozgat Bozok Üniversitesi – Erdoğan Akdağ Kampüsü</span>
+          <h2>Mühendislik-Mimarlık Fakültesi (M.M.F.) Pilot Akıllı Otopark ve Dinamik Yönlendirme Sistemi</h2>
+          <p>
+            Kişisel veri gizliliğini koruyan <strong>temassız HC-SR04 ultrasonik mesafe algılama</strong> altyapısı,
+            4 adet ESP32 sensör düğümü, ağırlıklı maliyet puanlama motoru ve tek doğru kaynak yazılım mimarisiyle
+            geliştirilen disiplinlerarası pilot kampüs otopark çözümü.
+          </p>
+        </div>
+        <div class="about-hero__metrics">
+          <div class="hero-metric"><strong>~832 m²</strong><span>52.00 m × 16.00 m</span></div>
+          <div class="hero-metric"><strong>32 Cep</strong><span>30 Standart + 2 Engelli</span></div>
+          <div class="hero-metric"><strong>4 × ESP32</strong><span>32× HC-SR04 · 32× LED</span></div>
+          <div class="hero-metric"><strong>6.00 m</strong><span>Tek Yönlü Koridor</span></div>
+        </div>
+      </div>
+
+      <div class="layers-grid" id="about-layers-grid"></div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Uçtan Uca Veri Akış Şeması</h3>
+            <p class="card-subtitle">Sensörden canlı haritaya ve SQL tablolarına tek JSON protokolü</p>
+          </div>
+        </div>
+        <div class="dataflow-pipeline" id="about-dataflow"></div>
+        <div class="protocol-highlight">
+          <span class="protocol-highlight__label">Standart JSON Protokolü:</span>
+          <code>{"node_id":"NODE-1","spot_id":"P-04","distance_cm":6.8,"status":"DOLU"}</code>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Proje Ekibi ve Disiplinlerarası İş Bölümü</h3>
+            <p class="card-subtitle">Yozgat Bozok Üniversitesi Mühendislik-Mimarlık Fakültesi</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ad Soyad</th>
+                <th>Öğrenci No</th>
+                <th>Bölüm</th>
+                <th>Görev ve Sorumluluk Alanı</th>
+              </tr>
+            </thead>
+            <tbody id="about-team-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Yozgat Bozok Üniversitesi – Erdoğan Akdağ Kampüsü | M.M.F. Pilot Akıllı Otopark Sistemi</span>
+      <span>32 Park Cebi • 4× ESP32 • 32× HC-SR04 • Temassız Ultrasonik Algılama</span>
+    </div>
+  </footer>
+
+  <!-- AÇILIŞ KARŞILAMA EKRANI VE "ŞİMŞEK" 8 ADIMLIK BOL ÖRNEKLİ GÖRSELLİ REHBER -->
+  <div class="welcome-backdrop" id="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-step-title">
+    <div class="welcome-frame-glow">
+      <div class="welcome-dialog">
+        <div class="welcome-topbar">
+          <div class="welcome-brand-group">
+            <span class="welcome-bozok-ring" aria-hidden="true">
+              <img src="bozok-logo.png" alt="" class="welcome-bozok-img" id="welcome-bozok-logo" />
+              <svg viewBox="0 0 32 32" width="28" height="28" class="welcome-bozok-fallback" id="welcome-bozok-fallback" hidden>
+                <circle cx="16" cy="16" r="14" fill="#DC2626" stroke="#1E1B18" stroke-width="1.4" />
+                <text x="16" y="19.5" text-anchor="middle" fill="#FFFFFF" font-size="7.5" font-weight="900" font-family="sans-serif">YOBÜ</text>
+              </svg>
+            </span>
+            <span class="welcome-brand-chip">YOZGAT BOZOK ÜNİVERSİTESİ M.M.F. AKILLI OTOPARK REHBERİ &nbsp;•&nbsp; ŞİMŞEK İLE ADIM ADIM</span>
+          </div>
+          <button type="button" class="welcome-skip-btn btn--sheen" id="btn-skip-welcome">Atla &times;</button>
+        </div>
+
+        <div class="welcome-stage">
+          <!-- Sol: Gerçek Şimşek McQueen Fotoğrafı (+ Otomatik SVG Yedek) ve Alt Tanıtım Bandı -->
+          <div class="welcome-mascot-col">
+            <div class="welcome-photo-frame" id="welcome-photo-frame">
+              <img
+                src="simsek-hero.jpg"
+                alt="Şimşek McQueen — YOBÜ M.M.F. Akıllı Otopark Rehberi"
+                class="welcome-hero-img"
+                id="welcome-hero-img"
+              />
+              <div class="welcome-photo-vignette" aria-hidden="true"></div>
+              <div class="welcome-photo-sheen" aria-hidden="true"></div>
+              <div class="welcome-photo-badge">
+                <span class="badge-num">95</span>
+                <span>ŞİMŞEK • SÜRÜŞ REHBERİN</span>
+              </div>
+              <div class="welcome-mascot-fallback" id="welcome-mascot-mount" hidden></div>
+            </div>
+
+            <div class="welcome-intro-box">
+              <strong>YOBÜ M.M.F. Pilot Akıllı Otoparkı</strong>
+              <p id="welcome-intro-subtitle">
+                Yozgat Bozok Üniversitesi Mühendislik-Mimarlık Fakültesi Akıllı Otopark Rehberi — Kapıdan girmeden boş yerinizi görün, ayırın ve tek dokunuşla park edin.
+              </p>
+            </div>
+          </div>
+
+          <!-- Sağ: 4 Bloklu, Herkesin Anlayacağı 12 Adımlık Konuşma Balonu -->
+          <div class="welcome-bubble-col">
+            <div class="speech-bubble">
+              <div class="speech-bubble__head">
+                <span class="speech-step-pill" id="welcome-step-counter">Adım 1 / 12</span>
+                <span class="speech-topic-pill" id="welcome-step-topic">Otopark Rehberi</span>
+                <div class="speech-progress-track" aria-hidden="true">
+                  <div class="speech-progress-fill" id="welcome-progress-fill"></div>
+                </div>
+              </div>
+
+              <div class="speech-body-animated" id="welcome-speech-body">
+                <div class="speech-intro-block">
+                  <h2 class="speech-bubble__title" id="welcome-step-title">Hoş Geldin! Ben Şimşek, Bu Site Ne İşe Yarar?</h2>
+                  <p class="speech-bubble__text" id="welcome-step-text"></p>
+                </div>
+
+                <div class="welcome-preview-stage" id="welcome-preview-stage" aria-label="Canlı özellik önizlemesi"></div>
+
+                <div class="welcome-examples-box" id="welcome-examples-box">
+                  <div class="welcome-examples-head">Günlük Hayattan Örnekler</div>
+                  <ul class="welcome-examples-list" id="welcome-step-examples"></ul>
+                </div>
+
+                <div class="welcome-summary-bar" id="welcome-summary-bar">
+                  <span class="welcome-summary-tag">Tek Cümlede Özet</span>
+                  <strong id="welcome-step-summary"></strong>
+                </div>
+              </div>
+
+              <div class="speech-dots-row">
+                <div class="speech-dots" id="welcome-step-dots" role="tablist" aria-label="Rehber Adımları"></div>
+                <button type="button" class="welcome-pass-link" id="btn-pass-welcome">Rehberi Geç (Siteye Gir)</button>
+              </div>
+
+              <div class="speech-bubble__actions">
+                <button type="button" class="btn btn--welcome-prev btn--chunky" id="btn-welcome-prev">&larr; Önceki</button>
+                <button type="button" class="btn btn--welcome-next btn--chunky btn--cta" id="btn-welcome-next">İleri &rarr;</button>
+                <button type="button" class="btn btn--ignition btn--chunky btn--cta" id="btn-welcome-start" hidden>Marşa Bas ve Siteye Gir!</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAM EKRAN PAFTA LIGHTBOX MODALI -->
+  <div class="modal-backdrop" id="pafta-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div>
+          <span class="subtle-badge" id="lightbox-code">PAFTA 1</span>
+          <h3 id="lightbox-title" class="lightbox-title">Pafta Başlığı</h3>
+        </div>
+        <div class="lightbox-actions">
+          <button type="button" class="btn btn--outline btn--sm" id="btn-lightbox-prev" title="Önceki Pafta (Sol Ok)">&larr; Önceki</button>
+          <button type="button" class="btn btn--outline btn--sm" id="btn-lightbox-next" title="Sonraki Pafta (Sağ Ok)">Sonraki &rarr;</button>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-print-pafta">Bu Paftayı Yazdır / PDF Kaydet</button>
+          <button type="button" class="modal-close-btn" id="btn-close-lightbox" aria-label="Lightbox kapat">&times;</button>
+        </div>
+      </div>
+      <div class="lightbox-stage" id="lightbox-stage"></div>
+    </div>
+  </div>
+
+  <!-- MOBİL ERİŞİM QR KOD MODALI (HARİCİ KÜTÜPHANESİZ SAF JS) -->
+  <div class="modal-backdrop" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" hidden>
+    <div class="qr-dialog">
+      <div class="qr-header">
+        <div>
+          <h3 id="qr-modal-title" class="card-title">Mobil Erişim QR Kodu</h3>
+          <p class="card-subtitle">Telefonunuzla okutun veya GitHub Pages canlı linkini yapıştırıp anında QR üretin</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-qr" aria-label="QR modalını kapat">&times;</button>
+      </div>
+
+      <div class="qr-stage" id="qr-svg-preview"></div>
+      <div class="qr-meta" id="qr-meta-info">ISO/IEC 18004 · Harici kütüphanesiz saf SVG QR</div>
+
+      <div class="qr-input-group">
+        <label class="form-label" for="qr-url-input">Canlı Uygulama Adresi (URL)</label>
+        <input type="url" id="qr-url-input" class="sql-input qr-url-input" placeholder="https://kullanici.github.io/akilliotopark/" />
+      </div>
+
+      <div class="qr-actions">
+        <button type="button" class="btn btn--primary" id="btn-copy-qr-url">Linki Kopyala</button>
+        <button type="button" class="btn btn--outline" id="btn-qr-current-url">Mevcut Adresi Yükle</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
